@@ -41,5 +41,11 @@ logs/
 *.md
 !README.md
 
-### Local tool state ###
+### Local assistant scratch ###
 .crush/
+.claude/
+.cursor/
+.aider*
+AGENTS.md
+CLAUDE.md
+.copilot/

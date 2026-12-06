@@ -1,0 +1,40 @@
+# Demo transcripts
+
+## Mock mode - ./mvnw spring-boot:run -Dspring-boot.run.arguments='--stmswarm.agent.mode=mock'
+# deterministic: reasoning sleeps 300 ms instead of calling a model
+
+submitting 3 agents against src/main/java/com/acme/shop/service/AuthService.java (version 0)
+[Agent-A] START attempt=1 add a null-token guard to AuthService.validateToken
+[Agent-B] START attempt=1 make token validation in AuthService reject blank payloads
+[Agent-C] START attempt=1 extract the token shape check in AuthService into a helper
+CONFLICT src/main/java/com/acme/shop/service/AuthService.java (v0 -> v1) | txn=7ea4e207-ea04-45bf-a34a-2ddefa9e27f5 | 0.30s
+CONFLICT src/main/java/com/acme/shop/service/AuthService.java (v0 -> v1) | txn=8362bc18-5f3c-4e0d-9240-4488dbcda4e4 | 0.30s
+COMMITTED [src/main/java/com/acme/shop/service/AuthService.java] | txn=f41a2717-6163-40e1-aba5-835ccab07f8b | 0.30s
+[Agent-C] CONFLICT src/main/java/com/acme/shop/service/AuthService.java (v0 -> v1) | RE-PROMPTED attempt 2/3
+[Agent-A] CONFLICT src/main/java/com/acme/shop/service/AuthService.java (v0 -> v1) | RE-PROMPTED attempt 2/3
+[Agent-C] START attempt=2 extract the token shape check in AuthService into a helper
+[Agent-A] START attempt=2 add a null-token guard to AuthService.validateToken
+COMMITTED [src/main/java/com/acme/shop/service/AuthService.java] | txn=11137a4c-42e3-4df4-b6cc-9865db0a6291 | 0.30s
+CONFLICT src/main/java/com/acme/shop/service/AuthService.java (v1 -> v2) | txn=a1ef2149-54a5-4040-99b0-0ad10850ed54 | 0.30s
+[Agent-A] CONFLICT src/main/java/com/acme/shop/service/AuthService.java (v1 -> v2) | RE-PROMPTED attempt 3/3
+[Agent-A] START attempt=3 add a null-token guard to AuthService.validateToken
+COMMITTED [src/main/java/com/acme/shop/service/AuthService.java] | txn=9fd32826-8213-48f2-9501-ba5d5645ed50 | 0.30s
+final src/main/java/com/acme/shop/service/AuthService.java version=3 - staged writes of aborted agents were discarded
+
+## Real model - ./mvnw spring-boot:run against qwen3.5:9b
+# one generation takes minutes on a 6 GB GPU; only the agent that stages an edit bumps the version
+
+submitting 3 agents against src/main/java/com/acme/shop/service/AuthService.java (version 0)
+[Agent-B] START attempt=1 make token validation in AuthService reject blank payloads
+[Agent-A] START attempt=1 add a null-token guard to AuthService.validateToken
+[Agent-C] START attempt=1 extract the token shape check in AuthService into a helper
+COMMITTED [11 files] | txn=1239b403-ab92-4e06-948f-72d4e92809d3 | 648.41s
+CONFLICT src/main/java/com/acme/shop/service/AuthService.java (v0 -> v1) | txn=e999f265-04a7-46da-82b8-1ebd0e0e241d | 661.46s
+[Agent-B] CONFLICT src/main/java/com/acme/shop/service/AuthService.java (v0 -> v1) | RE-PROMPTED attempt 2/3
+[Agent-B] START attempt=2 make token validation in AuthService reject blank payloads
+COMMITTED [11 files] | txn=64d22e10-370f-4593-b835-a43864dccb99 | 77.83s
+CONFLICT src/main/java/com/acme/shop/service/AuthService.java (v0 -> v1) | txn=5ce5a1e6-8619-49a8-83f6-def6be03eed5 | 892.33s
+[Agent-C] CONFLICT src/main/java/com/acme/shop/service/AuthService.java (v0 -> v1) | RE-PROMPTED attempt 2/3
+[Agent-C] START attempt=2 extract the token shape check in AuthService into a helper
+COMMITTED [11 files] | txn=3a917d08-3ef3-4e25-96e8-d9e7a251ebc0 | 54.90s
+final src/main/java/com/acme/shop/service/AuthService.java version=2 - staged writes of aborted agents were discarded

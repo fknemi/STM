@@ -31,11 +31,6 @@ public final class InMemoryStore implements CodebaseStore {
 	}
 
 	@Override
-	public String hash(String key) {
-		return Hashes.sha256(read(key));
-	}
-
-	@Override
 	public void create(String key, String value) {
 		if (content.putIfAbsent(key, value) != null) {
 			throw new IllegalArgumentException("Key already defined: " + key);

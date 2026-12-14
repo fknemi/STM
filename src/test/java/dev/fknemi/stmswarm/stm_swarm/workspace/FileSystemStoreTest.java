@@ -31,12 +31,10 @@ class FileSystemStoreTest {
 	}
 
 	@Test
-	void readAndHashReflectTheFileContent(@TempDir Path root) throws Exception {
+	void readReturnsTheFileContent(@TempDir Path root) throws Exception {
 		Files.writeString(root.resolve("pom.xml"), "<project/>");
-		FileSystemStore store = store(root);
 
-		assertThat(store.read("pom.xml")).isEqualTo("<project/>");
-		assertThat(store.hash("pom.xml")).isEqualTo(store.hash("pom.xml")).hasSize(64);
+		assertThat(store(root).read("pom.xml")).isEqualTo("<project/>");
 	}
 
 	@Test

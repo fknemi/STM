@@ -68,11 +68,6 @@ public final class FileSystemStore implements CodebaseStore {
 	}
 
 	@Override
-	public String hash(String key) {
-		return Hashes.sha256(read(key));
-	}
-
-	@Override
 	public void create(String key, String content) {
 		Path path = resolve(key);
 		if (Files.exists(path)) {

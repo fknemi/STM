@@ -9,8 +9,6 @@ public interface CodebaseStore {
 
 	String read(String key);
 
-	String hash(String key);
-
 	void create(String key, String content);
 
 	void apply(Map<String, String> staged);

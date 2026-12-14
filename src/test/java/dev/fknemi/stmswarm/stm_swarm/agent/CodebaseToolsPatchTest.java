@@ -57,6 +57,25 @@ class CodebaseToolsPatchTest {
 	}
 
 	@Test
+	void lineRangeReadsReturnOnlyTheRequestedWindow() {
+		ShadowContextHolder.set(environment.snapshot(Set.of(FILE)));
+
+		String window = tools.readFileLines(FILE, 3, 5);
+
+		assertThat(window.lines()).hasSize(3);
+		assertThat(window).doesNotContain("class App");
+	}
+
+	@Test
+	void lineRangeOutsideTheFileIsRejected() {
+		ShadowContextHolder.set(environment.snapshot(Set.of(FILE)));
+
+		assertThatThrownBy(() -> tools.readFileLines(FILE, 40, 50))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("outside");
+	}
+
+	@Test
 	void patchRefusesAnAmbiguousAnchor() {
 		SharedEnvironment duplicated = new SharedEnvironment(Map.of(FILE, "class App {\n\tint x = 1;\n\tint y = 1;\n}\n"));
 		ShadowContextHolder.set(duplicated.snapshot(Set.of(FILE)));

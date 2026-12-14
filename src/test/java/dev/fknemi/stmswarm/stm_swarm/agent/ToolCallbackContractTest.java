@@ -33,7 +33,7 @@ class ToolCallbackContractTest {
 	@Test
 	void springAiTranslatesEveryToolIntoAFunctionDeclaration() {
 		assertThat(callbacks).extracting(callback -> callback.getToolDefinition().name())
-			.containsExactlyInAnyOrder("readFile", "stageEdit", "stagePatch", "listFiles");
+			.containsExactlyInAnyOrder("readFile", "readFileLines", "stageEdit", "stagePatch", "listFiles");
 		assertThat(callback("readFile").getToolDefinition().inputSchema()).contains("filename");
 		assertThat(callback("stageEdit").getToolDefinition().inputSchema()).contains("filename", "newContent");
 	}

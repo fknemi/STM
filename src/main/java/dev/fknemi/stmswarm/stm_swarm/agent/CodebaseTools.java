@@ -49,6 +49,21 @@ public class CodebaseTools {
 				+ " more characters truncated; edit with stagePatch instead of rewriting the whole file)\n";
 	}
 
+	@Tool(description = "Read a line range of a file from this agent's snapshot, for files too large to read whole.")
+	public String readFileLines(@ToolParam(description = "file key") String filename,
+			@ToolParam(description = "first line to read, 1-based") int fromLine,
+			@ToolParam(description = "last line to read, inclusive") int toLine) {
+		List<String> lines = requireShadow().read(filename).value().lines().toList();
+		int from = Math.max(1, fromLine);
+		int to = Math.min(lines.size(), toLine);
+		if (from > to) {
+			throw new IllegalArgumentException(
+					"line range " + fromLine + ".." + toLine + " is outside " + filename + " (" + lines.size()
+							+ " lines)");
+		}
+		return String.join("\n", lines.subList(from - 1, to));
+	}
+
 	@Tool(description = "Replace every occurrence of oldText with newText in a file. Prefer this over stageEdit for small changes.")
 	public String stagePatch(@ToolParam(description = "file key, for example auth/service.java") String filename,
 			@ToolParam(description = "exact text to replace, copied from the file content") String oldText,

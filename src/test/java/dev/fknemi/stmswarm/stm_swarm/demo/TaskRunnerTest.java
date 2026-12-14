@@ -75,6 +75,19 @@ class TaskRunnerTest {
 	}
 
 	@Test
+	void aProposalCountsAsSuccess(@TempDir Path outputDir) throws Exception {
+		Mockito.doReturn(CompletableFuture.completedFuture(new TaskResult.Proposed("txn", java.util.Set.of())))
+			.when(orchestrator)
+			.submit(any());
+		TaskRunner runner = new TaskRunner(orchestrator, environment,
+				new CodebaseDump(outputDir.toString(), "memory"), "propose only", "Agent-X", "", 30, false);
+
+		runner.run();
+
+		verify(orchestrator).submit(any());
+	}
+
+	@Test
 	void doesNothingWhenNoInstructionIsSupplied(@TempDir Path outputDir) throws Exception {
 		TaskRunner runner = new TaskRunner(orchestrator, environment, new CodebaseDump(outputDir.toString(), "memory"), "",
 				"Agent-X", "", 30, true);

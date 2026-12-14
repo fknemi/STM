@@ -97,9 +97,11 @@ public class AgentTransactionAspect {
 				log.info("DRY-RUN {} | txn={} | {} - nothing was committed", keys, transactionId, format(duration));
 				return new TaskResult.Proposed(transactionId, shadow.getStagedWrites().keySet());
 			}
+			boolean verified = false;
 			if (!shadow.getStagedWrites().isEmpty() && verificationGate.applicable()) {
 				VerificationResult verification = verificationGate.verify(shadow.getStagedWrites());
 				metrics.countVerification(verification.passed());
+				verified = verification.passed();
 				if (!verification.passed()) {
 					auditLog.record(verificationEntry(transactionId, task, keys, verification, duration));
 					metrics.countOutcome(TransactionOutcome.REJECTED);
@@ -119,7 +121,7 @@ public class AgentTransactionAspect {
 			if (outcome instanceof CommitResult.Success) {
 				metrics.countOutcome(TransactionOutcome.COMMITTED);
 				metrics.recordDuration(TransactionOutcome.COMMITTED, duration);
-				auditLog.record(committedEntry(transactionId, task, keys, duration));
+				auditLog.record(committedEntry(transactionId, task, keys, duration, verified ? "passed" : null));
 				log.info("COMMITTED {} | txn={} | {}", keys, transactionId, format(duration));
 				if (task != null && !shadow.getStagedWrites().isEmpty()) {
 					patchPublisher.publish(transactionId, task, shadow.getStagedWrites(), environment);
@@ -127,8 +129,12 @@ public class AgentTransactionAspect {
 						gitCommitter.commit(task, transactionId, shadow.getStagedWrites().keySet());
 					}
 				}
-				return shadow.getStagedWrites().isEmpty() ? new TaskResult.NoChanges(transactionId)
-						: new TaskResult.Committed(transactionId, shadow.getStagedWrites().keySet());
+				if (shadow.getStagedWrites().isEmpty()) {
+					return new TaskResult.NoChanges(transactionId);
+				}
+				return environment.appliesWrites()
+						? new TaskResult.Committed(transactionId, shadow.getStagedWrites().keySet())
+						: new TaskResult.Proposed(transactionId, shadow.getStagedWrites().keySet());
 			}
 			else {
 				CommitResult.Conflict conflict = (CommitResult.Conflict) outcome;
@@ -164,10 +170,11 @@ public class AgentTransactionAspect {
 		return new TaskResult.Cancelled();
 	}
 
-	private AuditEntry committedEntry(String transactionId, AgentTask task, Set<String> keys, Duration duration) {
+	private AuditEntry committedEntry(String transactionId, AgentTask task, Set<String> keys, Duration duration,
+			String verification) {
 		return new AuditEntry(Instant.now().toString(), transactionId, task == null ? null : task.agentId(),
 				task == null ? 1 : task.attempt(), TransactionOutcome.COMMITTED.name().toLowerCase(), keys, null, 0L, 0L,
-				duration.toMillis(), null);
+				duration.toMillis(), verification);
 	}
 
 	private AuditEntry verificationEntry(String transactionId, AgentTask task, Set<String> keys,

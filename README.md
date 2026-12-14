@@ -188,7 +188,7 @@ STM_SWARM_AGENT_MODE=llm \
 A failing agent is reported once per task (`[Agent-X] FAILED attempt=1: <reason>`) and the run ends with a single summary exception, so a wrong model name does not produce three stack dumps. `HTTP 404 ... model '<name>' not found` means the model is not pulled or spelled differently (`ollama pull <name>`); `401` means the key is missing or wrong.
 
 Three things to check when pointing at a new provider:
-- **Tool calling must be supported by the chosen model.** The agents depend on `readFile`/`stageEdit` function calls; a model without tool support will answer without ever staging an edit and the transaction commits nothing.
+- **Tool calling must be supported by the chosen model.** The agents depend on `readFile`, `readFileLines`, `listFiles`, `stagePatch` and `stageEdit` function calls; a model without tool support will answer without ever staging an edit and the transaction commits nothing.
 - Set `logging.level.org.springframework.ai=DEBUG` to see the outgoing request and the translated tool/function declarations.
 - Only chat is wired: `spring.ai.model.embedding`, `.image`, `.moderation` and both `.audio.*` switches are pinned to `none`, because the OpenAI starter would otherwise try to create those beans and demand a key at startup.
 
@@ -196,7 +196,7 @@ The app stays a console process: `spring.main.web-application-type=none` overrid
 
 ## Operating it
 
-**Outcomes.** Every task resolves to one of `Committed`, `Proposed` (dry run), `NoChanges`, `Conflict`, `Rejected`, `Abandoned`, or `Cancelled`. `TaskRunner` exits non-zero unless the outcome is `Committed` or `Proposed`, so a run cannot report success having committed nothing.
+**Outcomes.** Every task resolves to one of `Committed` (the checkout was written), `Proposed` (dry run or read-only workspace: the patch is in `logs/runs/`, the checkout is untouched), `NoChanges`, `Conflict`, `Rejected`, `Abandoned`, or `Cancelled`. `TaskRunner` exits non-zero unless the outcome is `Committed` or `Proposed`, so a run cannot report success having committed nothing.
 
 **Edits.** `stagePatch` requires a unique anchor (it refuses text that appears more than once) and both tools report `no change` instead of staging an identical body. `readFile` truncates at `max-read-chars` with an explicit marker, and `listFiles` caps its output, because a local model's context is the real budget.
 

@@ -127,14 +127,15 @@ public class CodebaseTools {
 			return;
 		}
 		long lines = Math.max(1, before.lines().count());
-		if (lines < minLines) {
-			return;
-		}
 		long changed = diffBuilder.diff(before, after).lines().filter(line -> line.startsWith("- ")).count();
 		double churn = (double) changed / lines;
-		if (churn > maxChurn) {
+		if (lines >= minLines && churn > maxChurn) {
 			throw new IllegalArgumentException("Refusing to rewrite " + filename + ": " + Math.round(churn * 100)
 					+ "% of its " + lines + " lines would change. Use stagePatch for targeted edits.");
+		}
+		if (lines < minLines && lines > 3 && changed >= lines) {
+			throw new IllegalArgumentException(
+					"Refusing to replace every line of " + filename + ". Use stagePatch for targeted edits.");
 		}
 	}
 

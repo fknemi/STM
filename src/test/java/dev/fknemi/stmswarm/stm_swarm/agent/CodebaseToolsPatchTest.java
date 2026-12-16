@@ -86,6 +86,15 @@ class CodebaseToolsPatchTest {
 	}
 
 	@Test
+	void stageEditRefusesEmptyContent() {
+		ShadowContextHolder.set(environment.snapshot(Set.of(FILE)));
+
+		assertThatThrownBy(() -> tools.stageEdit(FILE, "   \n"))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("empty content");
+	}
+
+	@Test
 	void identicalStagingIsReportedAsNoChange() {
 		ShadowContext shadow = environment.snapshot(Set.of(FILE));
 		ShadowContextHolder.set(shadow);

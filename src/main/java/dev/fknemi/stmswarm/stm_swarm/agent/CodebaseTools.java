@@ -94,6 +94,9 @@ public class CodebaseTools {
 			@ToolParam(description = "complete new content of the file") String newContent) {
 		ShadowContext shadow = requireShadow();
 		String current = stagedOrSnapshot(shadow, filename);
+		if (newContent == null || newContent.isBlank()) {
+			throw new IllegalArgumentException("refusing to replace " + filename + " with empty content");
+		}
 		guardChurn(filename, current, newContent);
 		if (current.equals(newContent)) {
 			return "no change: " + filename + " already has that content";

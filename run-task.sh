@@ -11,6 +11,8 @@ options:
   --dry-run           write the proposal to logs/staged/ and commit nothing
   --verify <command>  verify the proposal first, e.g. --verify "./mvnw -q -o test"
                       (off by default; a failed check re-prompts with the output)
+  --model <id>        override the model from .env
+  --base-url <url>    override the provider endpoint from .env
   --mock              use the mock agent (2 s per agent, no model)
   --rebuild           rebuild target/stm-swarm.jar before running
   -h, --help          show this help
@@ -29,6 +31,8 @@ dry_run=false
 mock=false
 rebuild=false
 verify_command=""
+model=""
+base_url=""
 task=""
 
 while [[ $# -gt 0 ]]; do
@@ -37,6 +41,8 @@ while [[ $# -gt 0 ]]; do
     --file) files+=("${2:?--file needs a key}"); shift 2 ;;
     --dry-run) dry_run=true; shift ;;
     --verify) verify_command="${2:?--verify needs a command}"; shift 2 ;;
+    --model) model="${2:?--model needs an id}"; shift 2 ;;
+    --base-url) base_url="${2:?--base-url needs a url}"; shift 2 ;;
     --mock) mock=true; shift ;;
     --rebuild) rebuild=true; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -78,6 +84,12 @@ $dry_run && args+=(--stmswarm.dry-run=true)
 if [[ -n "$verify_command" ]]; then
   args+=(--stmswarm.verify.enabled=true "--stmswarm.verify.command=$verify_command")
 fi
+
+# Run deterministically against the repository's .env unless flags say otherwise;
+# stray provider variables exported in the shell would silently win over the file.
+unset OPENAI_API_KEY OPENAI_BASE_URL OPENAI_MODEL STM_SWARM_CHAT_MODEL STM_SWARM_AGENT_MODE
+[[ -n "$model" ]] && args+=("--spring.ai.openai.chat.options.model=$model")
+[[ -n "$base_url" ]] && args+=("--spring.ai.openai.base-url=$base_url")
 
 if $rebuild || [[ ! -f target/stm-swarm.jar ]]; then
   ./mvnw -q -DskipTests package

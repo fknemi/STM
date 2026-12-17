@@ -13,7 +13,6 @@ import java.util.Set;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.fknemi.stmswarm.stm_swarm.agent.AgentTask;
 import dev.fknemi.stmswarm.stm_swarm.rollback.DiffBuilder;
-import dev.fknemi.stmswarm.stm_swarm.stm.SharedEnvironment;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,7 +35,7 @@ public class PatchPublisher {
 	}
 
 	public Path publish(String transactionId, AgentTask task, Map<String, String> staged,
-			SharedEnvironment environment) {
+			Map<String, String> before) {
 		Path runDirectory = runsDirectory.resolve(transactionId).normalize();
 		if (!runDirectory.startsWith(runsDirectory)) {
 			throw new IllegalArgumentException("Run directory escapes the publish root");
@@ -55,7 +54,8 @@ public class PatchPublisher {
 				files.add(entry.getKey());
 				diff.append("--- a/").append(entry.getKey()).append('\n');
 				diff.append("+++ b/").append(entry.getKey()).append('\n');
-				diff.append(diffBuilder.diff(environment.getValue(entry.getKey()), entry.getValue()));
+				String previous = before.getOrDefault(entry.getKey(), "");
+				diff.append(diffBuilder.diff(previous, entry.getValue()));
 			}
 			Files.createDirectories(runDirectory);
 			Files.writeString(runDirectory.resolve("change.diff"), diff.toString(), StandardCharsets.UTF_8);

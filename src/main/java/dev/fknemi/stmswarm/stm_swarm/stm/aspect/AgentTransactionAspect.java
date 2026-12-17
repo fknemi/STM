@@ -2,8 +2,10 @@ package dev.fknemi.stmswarm.stm_swarm.stm.aspect;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -124,7 +126,7 @@ public class AgentTransactionAspect {
 				auditLog.record(committedEntry(transactionId, task, keys, duration, verified ? "passed" : null));
 				log.info("COMMITTED {} | txn={} | {}", keys, transactionId, format(duration));
 				if (task != null && !shadow.getStagedWrites().isEmpty()) {
-					patchPublisher.publish(transactionId, task, shadow.getStagedWrites(), environment);
+					patchPublisher.publish(transactionId, task, shadow.getStagedWrites(), beforeValues(shadow));
 					if (environment.appliesWrites()) {
 						gitCommitter.commit(task, transactionId, shadow.getStagedWrites().keySet());
 					}
@@ -168,6 +170,17 @@ public class AgentTransactionAspect {
 		log.warn("CANCELLED {} | txn={} | {} - nothing was committed", keys, transactionId, format(duration));
 		Thread.currentThread().interrupt();
 		return new TaskResult.Cancelled();
+	}
+
+	private Map<String, String> beforeValues(ShadowContext shadow) {
+		Map<String, String> before = new LinkedHashMap<>();
+		shadow.getStagedWrites().keySet().forEach(key -> {
+			ShadowContext.VersionedEntry entry = shadow.readEntry(key);
+			if (entry != null) {
+				before.put(key, entry.value());
+			}
+		});
+		return before;
 	}
 
 	private AuditEntry committedEntry(String transactionId, AgentTask task, Set<String> keys, Duration duration,

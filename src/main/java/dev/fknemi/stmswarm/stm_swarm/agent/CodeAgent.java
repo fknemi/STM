@@ -27,6 +27,8 @@ public class CodeAgent implements Agent {
 			what happened, so re-read the files before editing.
 			You must call stageEdit at least once, with the complete new content of the file you changed.
 			Do not answer with prose instead of a tool call; a reply without a stageEdit call is discarded.
+			Only the tools listed in this request exist. Never call any other tool, and never invent one
+			such as "search": an unknown tool name makes the provider reject the whole call.
 			After staging, reply with a short description of the edit.
 			""";
 
@@ -42,10 +44,13 @@ public class CodeAgent implements Agent {
 	private final boolean noThink;
 
 	public CodeAgent(ChatClient.Builder chatClientBuilder, CodebaseTools codebaseTools,
-			@Value("${stmswarm.agent.no-think:false}") boolean noThink) {
+			@Value("${stmswarm.agent.no-think:false}") boolean noThink,
+			@Value("${spring.ai.openai.base-url:unset}") String baseUrl,
+			@Value("${spring.ai.openai.chat.options.model:unset}") String model) {
 		this.chatClient = chatClientBuilder.build();
 		this.codebaseTools = codebaseTools;
 		this.noThink = noThink;
+		log.info("reasoning with {} at {}", model, baseUrl);
 	}
 
 	@Override

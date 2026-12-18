@@ -94,6 +94,8 @@ The app is provider-agnostic: it talks to any OpenAI-compatible chat API. The de
 | Tool output bounds | `stmswarm.edit.max-read-chars` / `.max-listed-files` | `6000` / `200` |
 | Git commits | `stmswarm.git.enabled` / `.branch` | `false` / `stm-swarm` |
 | Dry run | `stmswarm.dry-run` / `.dir` | `false` / `logs/staged` |
+| Batch mode | `stmswarm.task.file` / `.max-concurrency` | empty / `1` |
+| Run report | `stmswarm.report.file` | `logs/run-report.json` |
 | Shutdown grace | `stmswarm.shutdown.grace-seconds` | `30` |
 | Audit log | `stmswarm.audit.enabled` / `stmswarm.audit.file` | `true` / `logs/stm-swarm-audit.jsonl` |
 | Provider retries | `spring.ai.retry.*` | 4 attempts, 1s backoff, x2, capped at 10s |
@@ -145,6 +147,23 @@ stmswarm.task=rename validateToken to isValidToken
 ```
 
 Optional: `stmswarm.task.agent-id` and `stmswarm.task.keys=user/repository.java` to narrow the snapshot to one file. As a shell variable the property `stmswarm.task` becomes `STMSWARM_TASK`. The result is dumped to `logs/demo-codebase/`, and a failed task still dumps what was committed, then exits non-zero.
+
+## Running a batch
+
+A JSON file of tasks runs sequentially by default, bounded by `stmswarm.max-concurrency`:
+
+```json
+[
+  {"agentId": "Agent-A", "instruction": "add a null-token guard to validateToken", "keys": ["src/main/java/com/acme/shop/service/AuthService.java"]},
+  {"agentId": "Agent-B", "instruction": "document issueToken with a short javadoc"}
+]
+```
+
+```bash
+./run-task.sh --mock --tasks tasks.json
+```
+
+Every task resolves independently and the run ends with `logs/run-report.json` (agent, instruction, outcome, files, transaction). The process exits non-zero if any task did not commit or propose. `keys` is optional; omitting it lets the agent read anything in the workspace.
 
 ## Running against a model provider
 

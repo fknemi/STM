@@ -40,12 +40,15 @@ public class TaskRunner implements CommandLineRunner {
 
 	private final boolean demoEnabled;
 
+	private final String taskFile;
+
 	public TaskRunner(AgentTransactionOrchestrator orchestrator, SharedEnvironment environment, CodebaseDump dumper,
 			@Value("${stmswarm.task:}") String instruction,
 			@Value("${stmswarm.task.agent-id:Agent-A}") String agentId,
 			@Value("${stmswarm.task.keys:}") String keys,
 			@Value("${stmswarm.transaction.timeout-seconds:1800}") long transactionTimeoutSeconds,
-			@Value("${stmswarm.demo.enabled:true}") boolean demoEnabled) {
+			@Value("${stmswarm.demo.enabled:true}") boolean demoEnabled,
+			@Value("${stmswarm.task.file:}") String taskFile) {
 		if (transactionTimeoutSeconds < 1) {
 			throw new IllegalArgumentException("stmswarm.transaction.timeout-seconds must be at least 1");
 		}
@@ -58,10 +61,14 @@ public class TaskRunner implements CommandLineRunner {
 				: new LinkedHashSet<>(Arrays.asList(keys.split(",")));
 		this.awaitSeconds = transactionTimeoutSeconds + 30;
 		this.demoEnabled = demoEnabled;
+		this.taskFile = taskFile == null ? "" : taskFile.strip();
 	}
 
 	@Override
 	public void run(String... args) throws Exception {
+		if (!taskFile.isEmpty()) {
+			return;
+		}
 		if (instruction.isEmpty()) {
 			if (!demoEnabled) {
 				log.warn("nothing to run: stmswarm.task is empty and stmswarm.demo.enabled=false");

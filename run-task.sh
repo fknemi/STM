@@ -11,6 +11,7 @@ options:
   --dry-run           write the proposal to logs/staged/ and commit nothing
   --verify <command>  verify the proposal first, e.g. --verify "./mvnw -q -o test"
                       (off by default; a failed check re-prompts with the output)
+  --tasks <path>      run a JSON file of tasks instead of one instruction
   --model <id>        override the model from .env
   --base-url <url>    override the provider endpoint from .env
   --mock              use the mock agent (2 s per agent, no model)
@@ -33,6 +34,7 @@ rebuild=false
 verify_command=""
 model=""
 base_url=""
+tasks_file=""
 task=""
 
 while [[ $# -gt 0 ]]; do
@@ -42,6 +44,7 @@ while [[ $# -gt 0 ]]; do
     --dry-run) dry_run=true; shift ;;
     --verify) verify_command="${2:?--verify needs a command}"; shift 2 ;;
     --model) model="${2:?--model needs an id}"; shift 2 ;;
+    --tasks) tasks_file="${2:?--tasks needs a file}"; shift 2 ;;
     --base-url) base_url="${2:?--base-url needs a url}"; shift 2 ;;
     --mock) mock=true; shift ;;
     --rebuild) rebuild=true; shift ;;
@@ -51,7 +54,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ -z "$task" ]]; then
+if [[ -z "$task" && -z "$tasks_file" ]]; then
   echo "error: no instruction given" >&2
   usage >&2
   exit 2
@@ -67,7 +70,12 @@ fi
 
 cd "$(dirname "$0")"
 
-args=(--stmswarm.demo.enabled=false --stmswarm.task="$task")
+args=(--stmswarm.demo.enabled=false)
+if [[ -n "$tasks_file" ]]; then
+  args+=("--stmswarm.task.file=$tasks_file")
+else
+  args+=("--stmswarm.task=$task")
+fi
 if $mock; then
   args+=(--stmswarm.agent.mode=mock)
 else
@@ -97,6 +105,10 @@ fi
 
 echo "workspace: ${workspace:-in-memory demo codebase}"
 echo "agent:     $([[ $mock == true ]] && echo mock || echo llm)"
-echo "task:      $task"
+if [[ -n "$tasks_file" ]]; then
+  echo "tasks:     $tasks_file"
+else
+  echo "task:      $task"
+fi
 echo "verify:    ${verify_command:-disabled (proposal is unverified)}"
 exec java -jar target/stm-swarm.jar "${args[@]}"

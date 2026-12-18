@@ -33,7 +33,7 @@ class TaskRunnerTest {
 			.when(orchestrator)
 			.submit(any());
 		TaskRunner runner = new TaskRunner(orchestrator, environment, new CodebaseDump(outputDir.toString(), "memory"),
-				"rename validateToken to isValidToken", "Agent-X", "", 30, false);
+				"rename validateToken to isValidToken", "Agent-X", "", 30, false, "");
 
 		runner.run();
 
@@ -51,7 +51,7 @@ class TaskRunnerTest {
 			.when(orchestrator)
 			.submit(any());
 		TaskRunner runner = new TaskRunner(orchestrator, environment, new CodebaseDump(outputDir.toString(), "memory"),
-				"touch only main", "Agent-X", "demo/main.java", 30, false);
+				"touch only main", "Agent-X", "demo/main.java", 30, false, "");
 
 		runner.run();
 
@@ -66,7 +66,7 @@ class TaskRunnerTest {
 		failed.completeExceptionally(new IllegalStateException("model not found"));
 		Mockito.doReturn(failed).when(orchestrator).submit(any());
 		TaskRunner runner = new TaskRunner(orchestrator, environment, new CodebaseDump(outputDir.toString(), "memory"),
-				"do something", "Agent-X", "", 30, false);
+				"do something", "Agent-X", "", 30, false, "");
 
 		assertThatThrownBy(runner::run).isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("task failed: model not found");
@@ -80,7 +80,7 @@ class TaskRunnerTest {
 			.when(orchestrator)
 			.submit(any());
 		TaskRunner runner = new TaskRunner(orchestrator, environment,
-				new CodebaseDump(outputDir.toString(), "memory"), "propose only", "Agent-X", "", 30, false);
+				new CodebaseDump(outputDir.toString(), "memory"), "propose only", "Agent-X", "", 30, false, "");
 
 		runner.run();
 
@@ -90,7 +90,7 @@ class TaskRunnerTest {
 	@Test
 	void doesNothingWhenNoInstructionIsSupplied(@TempDir Path outputDir) throws Exception {
 		TaskRunner runner = new TaskRunner(orchestrator, environment, new CodebaseDump(outputDir.toString(), "memory"), "",
-				"Agent-X", "", 30, true);
+				"Agent-X", "", 30, true, "");
 
 		runner.run();
 

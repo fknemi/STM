@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.retry.NonTransientAiException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -29,6 +30,7 @@ public class CodeAgent implements Agent {
 			Do not answer with prose instead of a tool call; a reply without a stageEdit call is discarded.
 			Only the tools listed in this request exist. Never call any other tool, and never invent one
 			such as "search": an unknown tool name makes the provider reject the whole call.
+			Always pass the exact parameter names from each tool schema, for example readFile(filename="path").
 			After staging, reply with a short description of the edit.
 			""";
 
@@ -70,6 +72,20 @@ public class CodeAgent implements Agent {
 	}
 
 	private String call(String instruction) {
+		try {
+			return request(instruction);
+		}
+		catch (NonTransientAiException ex) {
+			if (ex.getMessage() == null || !ex.getMessage().contains("tool call validation failed")) {
+				throw ex;
+			}
+			log.warn("model produced a malformed tool call, asking once more");
+			return request(instruction + "\n\nYour previous tool call was malformed. Pass the exact parameters "
+					+ "named in the tool schema, for example readFile(filename=\"path\").");
+		}
+	}
+
+	private String request(String instruction) {
 		return chatClient.prompt()
 			.system(SYSTEM_PROMPT)
 			.user(noThink ? instruction + "\n\n/no_think" : instruction)

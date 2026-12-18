@@ -124,6 +124,22 @@ class CodeAgentTest {
 	}
 
 	@Test
+	void aMalformedToolCallIsRetriedOnce() {
+		when(requestSpec.call()).thenThrow(new org.springframework.ai.retry.NonTransientAiException(
+				"HTTP 400 - {\"error\":{\"message\":\"tool call validation failed\"}}"))
+			.thenAnswer(invocation -> {
+				codebaseTools.readFile(MockCodebase.AUTH_SERVICE);
+				codebaseTools.stageEdit(MockCodebase.AUTH_SERVICE, "content after the retry");
+				return response("staged after the retry");
+			});
+
+		codeAgent.run(new AgentTask("Agent-A", "add a guard", Set.of()));
+
+		verify(requestSpec, times(2)).call();
+		assertThat(environment.getValue(MockCodebase.AUTH_SERVICE)).isEqualTo("content after the retry");
+	}
+
+	@Test
 	void aSuccessfulRunNeverIssuesTheRetryPrompt() {
 		stageOnCall("content staged by the model");
 
